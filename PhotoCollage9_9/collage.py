@@ -60,61 +60,69 @@ print("================================")
 # 合成單張九宮格
 # ======================================
 
-def create_collage(images, output_path):
 
-    # 建立 2048 x 2048 白色畫布
+def create_collage(images, output_path):
     canvas = Image.new(
         "RGB",
         (OUTPUT_SIZE, OUTPUT_SIZE),
         (255, 255, 255)
     )
 
-    cell_size = OUTPUT_SIZE / GRID_SIZE
+    # 每一列要放幾張照片
+    row_layouts = {
+        1: [1],
+        2: [2],
+        3: [1, 2],
+        4: [2, 2],
+        5: [2, 3],
+        6: [3, 3],
+        7: [2, 2, 3],
+        8: [2, 3, 3],
+        9: [3, 3, 3]
+    }
 
-    for index, image_path in enumerate(images):
+    row_counts = row_layouts[len(images)]
+    row_height = OUTPUT_SIZE / len(row_counts)
 
-        # 讀取圖片並修正 iPhone EXIF 方向
-        with Image.open(image_path) as source:
-            img = ImageOps.exif_transpose(source).convert("RGBA")
+    PADDING = 10
+    image_index = 0
 
-        # 計算九宮格位置
-        row = index // GRID_SIZE
-        col = index % GRID_SIZE
+    for row, col_count in enumerate(row_counts):
 
-        # 每格的實際邊界
-        x1 = round(col * cell_size)
-        y1 = round(row * cell_size)
-        x2 = round((col + 1) * cell_size)
-        y2 = round((row + 1) * cell_size)
+        cell_width = OUTPUT_SIZE / col_count
 
-        # 每張照片之間，以及照片與格子邊界的留白
-        PADDING = 10
-        
-        cell_width = x2 - x1 - PADDING * 2
-        cell_height = y2 - y1 - PADDING * 2
-        
-        x1 += PADDING
-        y1 += PADDING
+        for col in range(col_count):
 
-        # 保持原始比例，縮小至格子範圍內
-        img.thumbnail(
-            (cell_width, cell_height),
-            Image.Resampling.LANCZOS
-        )
+            if image_index >= len(images):
+                break
 
-        # 置中
-        paste_x = x1 + (cell_width - img.width) // 2
-        paste_y = y1 + (cell_height - img.height) // 2
+            image_path = images[image_index]
+            image_index += 1
 
-        # 貼到畫布上，透明部分以白色呈現
-        canvas.paste(img, (paste_x, paste_y), img)
+            # 讀取圖片並修正 EXIF 方向
+            with Image.open(image_path) as source:
+                img = ImageOps.exif_transpose(source).convert("RGBA")
 
-    # 儲存 JPEG
-    canvas.save(
-        output_path,
-        "JPEG",
-        quality=95
-    )
+            # 計算目前圖片的格子範圍
+            x1 = round(col * cell_width) + PADDING
+            y1 = round(row * row_height) + PADDING
+            x2 = round((col + 1) * cell_width) - PADDING
+            y2 = round((row + 1) * row_height) - PADDING
+
+            # 保持比例縮放，不裁切
+            img.thumbnail(
+                (x2 - x1, y2 - y1),
+                Image.Resampling.LANCZOS
+            )
+
+            # 在格子中央置中
+            paste_x = x1 + (x2 - x1 - img.width) // 2
+            paste_y = y1 + (y2 - y1 - img.height) // 2
+
+            canvas.paste(img, (paste_x, paste_y), img)
+
+    canvas.save(output_path, "JPEG", quality=95)
+
 
 
 # ======================================
