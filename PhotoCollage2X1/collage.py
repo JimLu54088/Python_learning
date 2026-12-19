@@ -103,11 +103,22 @@ def create_collage(images, output_path):
             y2 = round((row + 1) * row_height) - PADDING
 
             # 保持比例縮放，不裁切
-            img.thumbnail(
-                (x2 - x1, y2 - y1),
-                Image.Resampling.LANCZOS
+            target_width = x2 - x1
+            target_height = y2 - y1
+
+            scale = min(
+                target_width / img.width,
+                target_height / img.height
             )
 
+            new_width = round(img.width * scale)
+            new_height = round(img.height * scale)
+
+            img = img.resize(
+                (new_width, new_height),
+                Image.Resampling.LANCZOS
+            )
+            
             # 在格子中央置中
             paste_x = x1 + (x2 - x1 - img.width) // 2
             paste_y = y1 + (y2 - y1 - img.height) // 2
