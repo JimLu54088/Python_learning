@@ -141,7 +141,7 @@ for i in range(total_output):
     # 取得目前這一組的圖片
     current_images = image_files[start:end]
 
-    output_filename = f"collage_{i + 1:03d}.jpg"
+    output_filename = f"collage2X1_{i + 1:03d}.jpg"
     output_path = OUTPUT_DIR / output_filename
 
     print(
